@@ -18,10 +18,12 @@ const count = baseServices.length;
 const short = { repair: 'Ремонт', clean: 'Чистка', winms: 'Windows', data: 'Данные', gpu_service: 'Видеокарты', parts: 'Матрица',
   hinge: 'Петли', speedup: 'SSD и ОЗУ', build: 'Сборка ПК', soft: 'Программы', misc: 'Другое', battery: 'Батарея' };
 
-function Details({ service, index }) {
+function Details({ service, index, near }) {
   return <div className="page-details" id={'service-' + service.id}>
     <span className="mono page-num">{String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
-    <img className="page-thumb" src={imageUrl(service.image, 640)} width="640" height="400" alt="" loading="lazy" decoding="async" />
+    {/* На телефоне картинка видна только у текущей страницы: грузим её и соседние, а не все 12 сразу. */}
+    {near ? <img className="page-thumb" src={imageUrl(service.image, 640)} width="640" height="400" alt="" loading="lazy" decoding="async" />
+      : <span className="page-thumb" aria-hidden="true" />}
     <h3>{service.path ? <a href={service.path}>{service.title}</a> : service.title}</h3>
     <p>{service.description}</p>
     <strong className="page-price">{priceLabel(service)}</strong>
@@ -98,7 +100,7 @@ export default function PriceBook() {
           // Листы между старой и новой страницей переворачиваются по очереди, как в журнале.
           const order = page > from ? k - from : from - 1 - k;
           const moving = page > from ? k >= from && k < page : k >= page && k < from;
-          return <div key={k} className={'leaf' + (flipped ? ' is-flipped' : '')}
+          return <div key={k} className={'leaf' + (flipped ? ' is-flipped' : '') + (k === page ? ' is-current' : '')}
             style={{ zIndex: flipped ? k + 1 : count + 2 - k, transitionDelay: (moving ? order * 70 : 0) + 'ms' }}
             onClick={event => { if (!event.target.closest('a,button')) go(flipped ? k : k + 1); }}>
             <div className="leaf-front" inert={k !== page ? '' : undefined}>
@@ -106,7 +108,7 @@ export default function PriceBook() {
                 <span className="mono">PRIME IT®</span>
                 <strong>Прайс<br />{new Date().getFullYear()}</strong>
                 <span className="cover-hint"><Icon name="ArrowRight" size={18} /> Листайте</span>
-              </div> : <Details service={services[k - 1]} index={k - 1} />}
+              </div> : <Details service={services[k - 1]} index={k - 1} near={Math.abs(k - page) <= 1} />}
             </div>
             <div className="leaf-back" aria-hidden="true">
               {k < count ? <img src={imageUrl(services[k].image)} width="960" height="600" alt="" loading="lazy" decoding="async" />
