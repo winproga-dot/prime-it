@@ -15,7 +15,7 @@ export default function Hero({ message, context }) {
       <div className="hv-bottom load-in" style={{ '--d': '700ms' }}>
         <p className="hv-lead"><strong>{hero.leadAccent}</strong> {hero.lead}</p>
         <div><ContactActions message={message} context={context} location="hero" />
-          <p className="visit-notice hero-appointment"><Icon name="Clock3" size={15} /><span><strong>{brand.hours}.</strong> <span className="visit-detail">Гарантия до 3 месяцев.</span></span></p></div>
+          <p className="visit-notice hero-appointment"><Icon name="Clock3" size={15} /><span><strong>{brand.hours}.</strong> <span className="visit-detail">Гарантия до 1 года.</span></span></p></div>
       </div>
     </div>
     <div className="hv-media-track">

@@ -16,7 +16,7 @@ import SplitWords from './SplitWords.jsx';
 // Когда перевёрнуто f листов: слева back(L f-1) = фото услуги f-1, справа front(L f) = её детали.
 const count = baseServices.length;
 const short = { repair: 'Ремонт', clean: 'Чистка', winms: 'Windows', data: 'Данные', gpu_service: 'Видеокарты', parts: 'Матрица',
-  hinge: 'Петли', speedup: 'SSD и ОЗУ', build: 'Сборка ПК', soft: 'Программы', misc: 'Другое', battery: 'Батарея', sale: 'Подбор ПК' };
+  hinge: 'Петли', speedup: 'SSD и ОЗУ', build: 'Сборка ПК', soft: 'Программы', misc: 'Другое', battery: 'Батарея' };
 
 function Details({ service, index }) {
   return <div className="page-details" id={'service-' + service.id}>

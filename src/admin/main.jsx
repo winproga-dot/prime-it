@@ -119,11 +119,13 @@ function Editor({ onLogout }) {
       <div><a href="/?preview=1" target="_blank" rel="noopener">Предпросмотр</a><a href="/" target="_blank" rel="noopener">Сайт</a>
         <button type="button" className="ghost" onClick={logout}>Выйти</button></div></header>
     <nav>{schema.map(item => <button key={item.id} type="button" className={item.id === tab ? 'active' : ''} onClick={() => setTab(item.id)}>{item.title}</button>)}</nav>
-    <section>{group.fields.map(field => <div className="field" key={field.path}>
+    <section>{group.hint && <p className="hint">{group.hint}</p>}{group.fields.map(field => <div className="field" key={field.path}>
       <span>{field.label}</span>
       {field.type === 'image' ? <ImageField field={field} value={form[field.path]} onChange={value => set(field.path, value)} />
         : field.type === 'textarea' ? <textarea name={field.path} maxLength={field.max} rows={3} value={form[field.path]} onChange={e => set(field.path, e.target.value)} />
-        : <input name={field.path} type={field.type === 'number' ? 'number' : 'text'} min={0} step={500} maxLength={field.max} value={form[field.path]} onChange={e => set(field.path, e.target.value)} />}
+        : <input name={field.path} type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+          min={field.type === 'number' ? field.min ?? 0 : undefined} max={field.type === 'number' ? field.max : undefined} step={field.step ?? 500}
+          maxLength={field.max} value={form[field.path]} onChange={e => set(field.path, e.target.value)} />}
     </div>)}</section>
     <footer>
       {status.ok && <p className="ok" role="status">{status.ok}</p>}

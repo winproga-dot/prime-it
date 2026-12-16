@@ -25,3 +25,4 @@ input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .file{display:inline-block;padding:9px 16px;border-radius:999px;border:1px solid var(--line);cursor:pointer}
 .file input{display:none}
 .editor footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;background:#000e;border-top:1px solid var(--line)}
+.hint{margin:0;padding:12px 14px;border-radius:10px;background:rgba(238,255,0,.08);color:var(--muted);font-size:.875rem;line-height:1.5}
