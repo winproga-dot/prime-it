@@ -24,7 +24,7 @@ export const services = [
     "path": "/chistka-noutbuka-almaty/",
     "image": "clean",
     "tag": "От 2 часов",
-    "imageAlt": "Вентилятор с медной тепловой трубкой и радиатором из системы охлаждения ноутбука"
+    "imageAlt": "Вентилятор ноутбука до и после чистки в PRIME IT"
   },
   {
     "id": "winms",
