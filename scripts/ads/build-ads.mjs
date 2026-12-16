@@ -1,6 +1,5 @@
 // Собирает файлы для загрузки рекламы и проверяет лимиты символов.
 // npm run ads                       — ссылки на https://www.prime-it.kz
-// SITE=https://prime-it-1.vercel.app npm run ads — если нужно запустить рекламу до домена
 import { mkdir, writeFile } from 'node:fs/promises';
 import { common, negatives, groups, sitelinks, callouts } from './ads-data.mjs';
 

@@ -14,7 +14,7 @@
 | `other-channels.md` | Тексты для Google/Яндекс Карт, 2ГИС, OLX, Instagram, визиток | — |
 
 Тексты меняются в `scripts/ads/ads-data.mjs`, затем `npm run ads` — пересоберёт файлы и проверит
-лимиты символов. До подключения домена: `SITE=https://prime-it-1.vercel.app npm run ads`.
+лимиты символов.
 
 ## Как сайт понимает, откуда клиент
 
