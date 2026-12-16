@@ -14,6 +14,17 @@
       "permanent": true
     },
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "prime-it-1.vercel.app"
+        }
+      ],
+      "destination": "https://www.prime-it.kz/:path*",
+      "permanent": true
+    },
+    {
       "source": "/index.html",
       "destination": "/",
       "permanent": true
