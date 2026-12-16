@@ -18,6 +18,7 @@ export default function Location({ message = messages.contact, context }) {
         </div>
         <p className="location-meta">
           <a className="location-email" href={'mailto:' + brand.email}><Icon name="Mail" size={15} />{brand.email}</a>
+          <ContactLink type="route" className="location-reviews" location="business_card" showIcon={false}>Маршрут в 2GIS: {brand.street} <Icon name="ArrowUpRight" size={14} /></ContactLink>
           <ContactLink type="reviews" className="location-reviews" location="business_card" showIcon={false}>Отзывы о нас в 2GIS <Icon name="ArrowUpRight" size={14} /></ContactLink>
         </p>
       </div>
