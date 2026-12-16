@@ -11,6 +11,8 @@ export const brand = Object.freeze({
   phoneDisplay: '8 (707) 684-06-25',
   phoneTel: '+77076840625',
   whatsapp: '77076840625',
+  telegram: 'compmasterkz',
+  telegramUrl: 'https://t.me/compmasterkz',
   email: 'prime.it.08@gmail.com',
   hours: 'Без выходных, 10:00–22:00',
   opens: '10:00',

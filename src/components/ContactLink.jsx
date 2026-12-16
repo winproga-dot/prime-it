@@ -9,13 +9,14 @@ export default function ContactLink({ type = 'whatsapp', message = messages.hero
     whatsapp: { href: whatsappUrl(message), event: 'whatsapp_click', icon: 'MessageCircle', label: 'WhatsApp' },
     phone: { href: 'tel:' + brand.phoneTel, event: 'phone_click', icon: 'Phone', label: 'Позвонить' },
     route: { href: brand.routeUrl, event: 'route_click', icon: 'MapPin', label: 'Построить маршрут' },
+    telegram: { href: brand.telegramUrl, event: 'telegram_click', icon: 'Send', label: 'Telegram' },
     reviews: { href: brand.twoGisReviewsUrl || brand.twoGisUrl,
       event: 'review_2gis_click', icon: 'ArrowUpRight',
       label: 'Смотреть все отзывы в 2GIS' },
   };
   const link = links[type];
   return <a href={link.href} className={className}
-    {...((type === 'route' || type === 'reviews') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+    {...((type === 'route' || type === 'reviews' || type === 'telegram') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     onClick={event => {
       const ad = getAdSource();
       // Пришёл с рекламы — подписываем в сообщении, откуда клиент узнал о PRIME IT.
