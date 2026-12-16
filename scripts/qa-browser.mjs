@@ -107,7 +107,7 @@ try {
         }
         await page.locator('#reviews').scrollIntoViewIfNeeded();
         await page.waitForFunction(()=>Array.from(document.querySelectorAll('.review-avatar')).every(image=>image.tagName !== 'IMG' || image.complete && image.naturalWidth>0));
-        assert.equal(await page.locator('.review-avatar').count(),3);
+        assert.equal(await page.locator('.review-avatar').count(),5);
         const reviewsImage=await sharp(await page.locator('#reviews').screenshot({style:'.site-header,.mobile-action-bar,.skip-link{visibility:hidden!important}'})).webp({quality:78}).toBuffer();
         await writeFile('.qa/reviews-' + width + '.webp',reviewsImage);
         assert.equal(axe.violations.length,0,'Accessibility: ' + JSON.stringify(axe.violations.map(item=>({id:item.id,impact:item.impact,nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))));

@@ -80,7 +80,7 @@ console.log('ADS_QA_PASS');
 {
   const { mergeContent, latestReviews, validateContent } = await import('../src/data/contentSchema.js');
   const items = [];
-  for (let i = 3; i < 9; i++) items[i] = { author: 'Тест ' + i + '.', text: 'Отзыв ' + i, date: '2026-12-0' + (i - 2), rating: 5 };
+  for (let i = 3; i < 9; i++) items[i] = { author: 'Тест ' + i + '.', text: 'Отзыв ' + i, date: '2027-01-0' + (i - 2), rating: 5 };
   const shown = latestReviews(mergeContent({ reviews: { items } }));
   assert.equal(shown.length, 5, 'Показываются 5 отзывов');
   assert.equal(shown[0].author, 'Тест 8.', 'Самый свежий отзыв первым');
