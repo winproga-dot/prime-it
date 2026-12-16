@@ -612,11 +612,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .sticker.is-active strong{color:#000000b3}
 @media(max-width:900px){.book-arrow{display:none}}
 @media(max-width:767px){
-  .book{aspect-ratio:auto;height:520px;perspective:1600px}
+  /* Телефон: без 3D-перелистывания (13 слоёв в 3D тормозят прокрутку) — видна только текущая страница. */
+  .book{aspect-ratio:auto;height:520px;perspective:none}
   .book-left{display:none}
-  .leaf{left:0;width:100%}
+  .leaf{left:0;width:100%;transform-style:flat;transform:translateX(16px);opacity:0;visibility:hidden;
+    transition:transform .35s cubic-bezier(.19,1,.22,1),opacity .35s,visibility 0s .35s;transition-delay:0s!important}
+  .leaf.is-current{transform:none;opacity:1;visibility:visible;transition:transform .35s cubic-bezier(.19,1,.22,1),opacity .35s,visibility 0s}
+  .leaf.is-flipped{transform:translateX(-16px)}
+  .leaf-front,.leaf-back{backface-visibility:visible;-webkit-backface-visibility:visible}
   .leaf-back{display:none}
-  .leaf.is-flipped{transform:rotateY(-110deg);opacity:0;transition:transform .7s cubic-bezier(.65,0,.35,1),opacity .7s}
+  span.page-thumb{background:var(--surface-2)}
   .leaf-front{border-radius:20px;box-shadow:none}
   .page-details{padding:16px;gap:8px}
   .page-thumb{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:12px}
