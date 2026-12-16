@@ -217,7 +217,7 @@ try {
     assert.deepEqual(mapRequests,[],'Map links do not load external scripts');
     const mapLink=mapPage.getByRole('link',{name:'Отзывы о нас в 2GIS',exact:true});
     assert.equal(await mapLink.getAttribute('href'),'https://2gis.kz/almaty/firm/70000001078609004/tab/reviews','2GIS reviews for trust');
-    assert.equal(await mapPage.locator('a[href*="/directions/"]').count(),0,'Outcall service: no route links');
+    assert.equal(await mapPage.locator('a[href*="/directions/"]').count(),1,'Drop-off: one route link to the 2GIS address');
     assert.equal(await mapLink.getAttribute('target'),'_blank');
     await mapPage.close();
     const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
