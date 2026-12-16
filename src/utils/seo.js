@@ -27,7 +27,7 @@ export function structuredData(path) {
     openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification',
       dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(day => 'https://schema.org/' + day), opens:brand.opens, closes:brand.closes }],
     legalName: brand.legalName,
-    ...(brand.twoGisUrl ? { sameAs: [brand.twoGisUrl] } : {}),
+    sameAs: [brand.twoGisUrl, brand.telegramUrl].filter(Boolean),
   };
   const displayedFaq = path === '/' ? faq : page?.faq;
   const graph = [business];
