@@ -97,13 +97,5 @@ export const servicePhotos = {
     "author": "Raimond Spekking",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
-  },
-  "sale": {
-    "file": "assets/photos/sale.webp",
-    "alt": "Современный ноутбук для работы и повседневных задач",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Laptop_der_Marke_exone_go_20240203_HOF06886_RAW-Export_000276.png",
-    "author": "PantheraLeo1359531",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
   }
 };

@@ -11,7 +11,7 @@ export default function Location({ message = messages.contact, context }) {
       <div className="location-copy">
         <p className="eyebrow"><span className="status-dot" /> {brand.serviceType}</p>
         <SplitWords as="h2" id="location-title" text={[getContent().cta.title, { text: getContent().cta.accent, className: 'accent' }]} />
-        <p className="location-lead">{brand.serviceArea}. {brand.hours}. Диагностика — бесплатно.</p>
+        <p className="location-lead">{brand.serviceArea}. {brand.intake} {brand.hours}. Диагностика — бесплатно.</p>
         <div className="location-actions">
           <ContactLink type="phone" className="button button-primary" location="location" context={context}>Позвонить {brand.phoneDisplay}</ContactLink>
           <ContactLink message={message} context={context} className="button button-secondary" location="location" />

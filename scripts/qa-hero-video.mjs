@@ -12,8 +12,24 @@ const contexts = [
 ];
 try {
   for (const engineName of engines) {
-    const browser = await ({ chromium, webkit })[engineName].launch();
     for (const [name, options] of contexts) {
+      // WebKit на CI рисует без GPU и иногда падает на 81 кадре: свежий браузер на каждый
+      // сценарий и одна повторная попытка именно при падении страницы/браузера.
+      for (let attempt = 1; ; attempt++) {
+        const browser = await ({ chromium, webkit })[engineName].launch();
+        try { await runCase(browser, engineName, name, options); break; }
+        catch (error) {
+          const crashed = /crashed|has been closed|Target closed/i.test(error.message);
+          if (engineName !== 'webkit' || !crashed || attempt >= 2) throw error;
+          console.log('HERO_VIDEO_RETRY', engineName, name, error.message.split('\n')[0]);
+        } finally { await browser.close().catch(() => {}); }
+      }
+    }
+  }
+  console.log('HERO_VIDEO_QA_PASS');
+} finally { await server.close(); }
+
+async function runCase(browser, engineName, name, options) {
       const { isMobile, ...rest } = options;
       const context = await browser.newContext(engineName === 'chromium' || !isMobile ? options : rest);
       const page = await context.newPage();
@@ -40,8 +56,4 @@ try {
       assert.deepEqual(errors, [], name + ': no page errors');
       console.log('HERO_VIDEO_OK', engineName, name, JSON.stringify({ distance, middle:middle.frame, end:end.frame }));
       await context.close();
-    }
-    await browser.close();
-  }
-  console.log('HERO_VIDEO_QA_PASS');
-} finally { await server.close(); }
+}

@@ -76,3 +76,15 @@ assert.equal(detectAdSource('?utm_source=%3Cscript%3E'),null,'Unsafe utm_source 
 assert.equal(detectAdSource('?utm_medium=cpc'),null);
 assert.equal(spawnSync(process.execPath,['scripts/ads/build-ads.mjs'],{encoding:'utf8'}).status,0,'Ad texts fit platform limits');
 console.log('ADS_QA_PASS');
+// Отзывы: новые из админки встают первыми, на сайте — 5 последних, неверная дата/оценка отклоняются.
+{
+  const { mergeContent, latestReviews, validateContent } = await import('../src/data/contentSchema.js');
+  const items = [];
+  for (let i = 3; i < 9; i++) items[i] = { author: 'Тест ' + i + '.', text: 'Отзыв ' + i, date: '2026-12-0' + (i - 2), rating: 5 };
+  const shown = latestReviews(mergeContent({ reviews: { items } }));
+  assert.equal(shown.length, 5, 'Показываются 5 отзывов');
+  assert.equal(shown[0].author, 'Тест 8.', 'Самый свежий отзыв первым');
+  const bad = validateContent({ reviews: { items: [{ date: '31.12.2026', rating: 9 }] } });
+  assert.equal(bad.errors.length, 2, 'Неверная дата и оценка отклоняются');
+  console.log('REVIEWS_QA_PASS');
+}
