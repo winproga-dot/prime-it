@@ -12,11 +12,11 @@ export const servicePhotos = {
   },
   "clean": {
     "file": "assets/photos/clean.webp",
-    "alt": "Вентилятор с медной тепловой трубкой и радиатором из системы охлаждения ноутбука",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fujitsu_Lifebook_AH502_-_Cheng_Home_Electronic_Superred_CHA5605CS-OA-FH5B_with_copper_heatpipe-2348.jpg",
-    "author": "Raimond Spekking",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    "alt": "Вентилятор ноутбука до и после чистки в PRIME IT",
+    "sourceUrl": "https://www.prime-it.kz/",
+    "author": "PRIME IT",
+    "license": "Собственный материал PRIME IT",
+    "licenseUrl": "https://www.prime-it.kz/"
   },
   "winms": {
     "file": "assets/photos/winms.webp",
