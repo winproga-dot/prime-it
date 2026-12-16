@@ -3,25 +3,25 @@
   "trailingSlash": true,
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "prime-it.kz"
         }
       ],
-      "destination": "https://www.prime-it.kz/:path*",
+      "destination": "https://www.prime-it.kz/$1",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "prime-it-1.vercel.app"
         }
       ],
-      "destination": "https://www.prime-it.kz/:path*",
+      "destination": "https://www.prime-it.kz/$1",
       "permanent": true
     },
     {
