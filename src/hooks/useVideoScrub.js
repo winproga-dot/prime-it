@@ -44,6 +44,13 @@ export default function useVideoScrub() {
     const set = window.matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData ? 'd' : 'm';
     const frames = new Array(FRAME_COUNT);
     let target = 0, current = 0, raf = 0, lastTime = 0, drawn = -1, drawnFocus = -1, chapter = -1, visible = true, disposed = false;
+    // Во время прокрутки DOM почти не меняется: Вебвизор Яндекс Метрики (после согласия на cookie)
+    // записывает каждое изменение атрибутов, и десятки изменений в секунду перегружали браузер —
+    // видео переставало прокручиваться. Полоса прогресса двигается через Web Animations
+    // (без записи в style), служебные data-атрибуты пишутся только при остановке и если изменились.
+    const progressAnimation = bar.animate ? bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 1000, fill: 'both', easing: 'linear' }) : null;
+    progressAnimation?.pause();
+    const setData = (key, value) => { if (root.dataset[key] !== value) root.dataset[key] = value; };
 
     // Против мерцания:
     // — холст меняем только если реально изменился его размер (присваивание width/height
@@ -79,10 +86,10 @@ export default function useVideoScrub() {
         const w = frame.width * scale, h = frame.height * scale;
         context.drawImage(frame.source, (width - w) * focus, (height - h) / 2, w, h);
         drawn = frameIndex; drawnFocus = focus;
-        root.dataset.frame = String(frameIndex);
         if (!root.classList.contains('is-live')) root.classList.add('is-live');
       }
-      bar.style.transform = 'scaleX(' + current.toFixed(4) + ')';
+      if (progressAnimation) progressAnimation.currentTime = current * 1000;
+      else bar.style.transform = 'scaleX(' + current.toFixed(4) + ')';
       let next = 0;
       chapters.forEach((item, i) => { if (current >= item.at) next = i; });
       if (next !== chapter) {
@@ -90,8 +97,9 @@ export default function useVideoScrub() {
         captions.forEach((node, i) => node.classList.toggle('is-active', i === next));
         counter.textContent = String(next + 1).padStart(2, '0') + ' / ' + String(chapters.length).padStart(2, '0');
       }
-      root.dataset.progress = current.toFixed(3);
-      root.dataset.settled = String(current === target);
+      const settled = current === target;
+      setData('settled', String(settled));
+      if (settled) { setData('progress', current.toFixed(3)); if (drawn >= 0) setData('frame', String(drawn)); }
     };
     // Диапазон прокрутки, на котором проигрывается видео.
     // ПК: весь первый экран закреплён, видео идёт ~1 экран.
@@ -115,7 +123,7 @@ export default function useVideoScrub() {
     };
     const measure = () => {
       const [start, end] = range();
-      root.dataset.rangeStart = String(Math.round(start)); root.dataset.rangeEnd = String(Math.round(end));
+      setData('rangeStart', String(Math.round(start))); setData('rangeEnd', String(Math.round(end)));
       return clamp((window.scrollY - start) / (end - start));
     };
     // Сглаживание по времени (≈90 мс), а не по кадрам: одинаково на 60/120 Гц
@@ -169,7 +177,7 @@ export default function useVideoScrub() {
     window.addEventListener('scroll', onScroll, { passive: true });
     target = current = measure(); resize();
     return () => {
-      disposed = true; cancelAnimationFrame(raf); frames.forEach(frame => frame?.source?.close?.()); observer.disconnect(); resizeObserver.disconnect();
+      disposed = true; cancelAnimationFrame(raf); progressAnimation?.cancel(); frames.forEach(frame => frame?.source?.close?.()); observer.disconnect(); resizeObserver.disconnect();
       window.removeEventListener('scroll', onScroll); window.removeEventListener('load', start);
     };
   }, []);
