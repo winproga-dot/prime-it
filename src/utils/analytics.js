@@ -47,7 +47,7 @@ function loadConsentedAnalytics() {
     window.ym = window.ym || function ym() { (window.ym.a = window.ym.a || []).push(arguments); };
     window.ym.l = Date.now();
     addScript('https://mc.yandex.ru/metrika/tag.js');
-    window.ym(metrikaId, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:false });
+    window.ym(metrikaId, 'init', { clickmap:true, trackLinks:true, accurateTrackBounce:true, webvisor:true });
   }
   if (ga4Id) {
     window.dataLayer = window.dataLayer || [];
