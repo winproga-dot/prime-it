@@ -6,6 +6,10 @@ import { priceLabel } from './ServiceCard.jsx';
 import ContactLink from './ContactLink.jsx';
 import Icon from './Icon.jsx';
 import SplitWords from './SplitWords.jsx';
+import { pack } from '../i18n/data.js';
+import { localePath, priceFrom } from '../i18n/lang.js';
+import { brand } from '../data/brand.js';
+import { t } from '../i18n/ui.js';
 
 // Прайс-журнал. Разворот: слева фото услуги, справа название, цена и кнопки.
 // Листается: ведёте мышью по стикерам под журналом слева направо (каждый стикер — страница),
@@ -17,6 +21,7 @@ import SplitWords from './SplitWords.jsx';
 const count = baseServices.length;
 const short = { repair: 'Ремонт', clean: 'Чистка', winms: 'Windows', data: 'Данные', gpu_service: 'Видеокарты', parts: 'Матрица',
   hinge: 'Петли', speedup: 'SSD и ОЗУ', build: 'Сборка ПК', soft: 'Программы', misc: 'Другое', battery: 'Батарея' };
+const shortLabel = id => pack()?.short[id] || short[id];
 
 function Details({ service, index, near }) {
   return <div className="page-details" id={'service-' + service.id}>
@@ -24,13 +29,13 @@ function Details({ service, index, near }) {
     {/* На телефоне картинка видна только у текущей страницы: грузим её и соседние, а не все 12 сразу. */}
     {near ? <img className="page-thumb" src={imageUrl(service.image, 640)} width="640" height="400" alt="" loading="lazy" decoding="async" />
       : <span className="page-thumb" aria-hidden="true" />}
-    <h3>{service.path ? <a href={service.path}>{service.title}</a> : service.title}</h3>
+    <h3>{service.path ? <a href={localePath(service.path)}>{service.title}</a> : service.title}</h3>
     <p>{service.description}</p>
     <strong className="page-price">{priceLabel(service)}</strong>
-    <small>{service.priceNote || (service.price ? 'Точная стоимость — после бесплатной диагностики.' : 'Диагностика — бесплатно.')}</small>
+    <small>{service.priceNote || (service.price ? t('book.noteDefault') : t('book.noteFree'))}</small>
     <div className="page-actions">
-      <ContactLink className="button button-primary" message={messages.service(service.title)} context={{ service: service.id }} location="price_book">Узнать цену</ContactLink>
-      {service.path && <a className="button button-ghost" href={service.path}>Подробнее <Icon name="ArrowUpRight" size={16} /></a>}
+      <ContactLink className="button button-primary" message={messages.service(service.title)} context={{ service: service.id }} location="price_book">{t('book.ask')}</ContactLink>
+      {service.path && <a className="button button-ghost" href={localePath(service.path)}>{t('common.more')} <Icon name="ArrowUpRight" size={16} /></a>}
     </div>
   </div>;
 }
@@ -83,17 +88,17 @@ export default function PriceBook() {
   };
 
   return <section className="section container price-book" id="pricing" aria-labelledby="pricing-title">
-    <div className="section-heading"><div><p className="eyebrow">Прайс</p><SplitWords as="h2" id="pricing-title" text={pricing.title} />
+    <div className="section-heading"><div><p className="eyebrow">{t('book.eyebrow')}</p><SplitWords as="h2" id="pricing-title" text={pricing.title} />
       <p>{pricing.subtitle}</p></div></div>
 
     <div className="book-wrap">
-      <button type="button" className="book-arrow book-arrow--prev" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Предыдущая страница"><Icon name="ArrowRight" size={20} /></button>
-      <div ref={bookRef} className="book" data-page={page} tabIndex={0} aria-roledescription="журнал услуг" aria-label={'Прайс PRIME IT, страница ' + page + ' из ' + count}
+      <button type="button" className="book-arrow book-arrow--prev" onClick={() => go(page - 1)} disabled={page === 0} aria-label={t('book.prev')}><Icon name="ArrowRight" size={20} /></button>
+      <div ref={bookRef} className="book" data-page={page} tabIndex={0} aria-roledescription={t('book.role')} aria-label={t('book.aria', page, count)}
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ '--page': page }}>
         <div className="book-left" aria-hidden="true">
-          <p className="mono">PRIME IT® / Прайс {new Date().getFullYear()}</p>
-          <strong>Выездной сервисный центр</strong>
-          <span>{count} услуг · диагностика бесплатно</span>
+          <p className="mono">PRIME IT® / {t('book.leftTitle')} {new Date().getFullYear()}</p>
+          <strong>{brand.serviceType}</strong>
+          <span>{t('book.count', count)}</span>
         </div>
         {Array.from({ length: count + 1 }, (_, k) => {
           const flipped = k < page;
@@ -106,26 +111,26 @@ export default function PriceBook() {
             <div className="leaf-front" inert={k !== page ? '' : undefined}>
               {k === 0 ? <div className="book-cover">
                 <span className="mono">PRIME IT®</span>
-                <strong>Прайс<br />{new Date().getFullYear()}</strong>
-                <span className="cover-hint"><Icon name="ArrowRight" size={18} /> Листайте</span>
+                <strong>{t('book.cover')}<br />{new Date().getFullYear()}</strong>
+                <span className="cover-hint"><Icon name="ArrowRight" size={18} /> {t('book.hint')}</span>
               </div> : <Details service={services[k - 1]} index={k - 1} near={Math.abs(k - page) <= 1} />}
             </div>
             <div className="leaf-back" aria-hidden="true">
               {k < count ? <img src={imageUrl(services[k].image)} width="960" height="600" alt="" loading="lazy" decoding="async" />
-                : <div className="book-cover book-cover--back"><strong>Мастер приедет сам.</strong></div>}
-              {k < count && <span className="mono leaf-tag">{short[services[k].id]}</span>}
+                : <div className="book-cover book-cover--back"><strong>{t('book.back')}</strong></div>}
+              {k < count && <span className="mono leaf-tag">{shortLabel(services[k].id)}</span>}
             </div>
           </div>;
         })}
       </div>
-      <button type="button" className="book-arrow book-arrow--next" onClick={() => go(page + 1)} disabled={page === count} aria-label="Следующая страница"><Icon name="ArrowRight" size={20} /></button>
+      <button type="button" className="book-arrow book-arrow--next" onClick={() => go(page + 1)} disabled={page === count} aria-label={t('book.next')}><Icon name="ArrowRight" size={20} /></button>
     </div>
 
-    <div className="stickers" role="tablist" aria-label="Услуги">
+    <div className="stickers" role="tablist" aria-label={t('book.tabs')}>
       {services.map((service, i) => <button key={service.id} type="button" role="tab" aria-selected={page === i + 1}
         className={'sticker' + (page === i + 1 ? ' is-active' : '')} style={{ '--tilt': ((i % 3) - 1) * 2 + 'deg' }}
         onMouseEnter={() => go(i + 1)} onFocus={() => go(i + 1)} onClick={() => go(i + 1)}>
-        <span>{short[service.id]}</span><strong>{service.price ? 'от ' + new Intl.NumberFormat('ru-RU').format(service.price) + ' ₸' : 'диагностика 0 ₸'}</strong>
+        <span>{shortLabel(service.id)}</span><strong>{service.price ? priceFrom(service.price) : t('book.diag0')}</strong>
       </button>)}
     </div>
   </section>;

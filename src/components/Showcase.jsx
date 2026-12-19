@@ -3,6 +3,8 @@ import { messages } from '../utils/whatsapp.js';
 import ContactLink from './ContactLink.jsx';
 import Icon from './Icon.jsx';
 import SplitWords from './SplitWords.jsx';
+import { localePath } from '../i18n/lang.js';
+import { t } from '../i18n/ui.js';
 // Витрина главных услуг: крупная фраза + фото + цена + «подробнее» (как продукты у Work Louder).
 // Выбраны самые частые запросы: ремонт, перегрев, медленная работа, сборка ПК.
 const base = [
@@ -27,8 +29,8 @@ export default function Showcase() {
         <p>{item.text}</p>
         <div className="showcase-foot"><strong>{item.price}</strong>
           <div className="showcase-actions">
-            <ContactLink className="button button-primary" message={messages.service(item.service)} context={{ service: item.id }} location="showcase">Узнать цену</ContactLink>
-            <a className="button button-ghost" href={item.path}>Подробнее <Icon name="ArrowUpRight" size={16} /></a>
+            <ContactLink className="button button-primary" message={messages.service(item.service)} context={{ service: item.id }} location="showcase">{t('showcase.price')}</ContactLink>
+            <a className="button button-ghost" href={localePath(item.path)}>{t('common.more')} <Icon name="ArrowUpRight" size={16} /></a>
           </div></div>
       </div>
     </article>)}</div>

@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { readFile, access, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { routes, pageMeta } from '../src/utils/seo.js';
+import { routes, allRoutes, allLegalRoutes, pageMeta } from '../src/utils/seo.js';
+import { setLang, splitPath, localePath } from '../src/i18n/lang.js';
+import { uiStrings } from '../src/i18n/ui.js';
+import { getFaq, getServicePages } from '../src/i18n/data.js';
+import { registerPack } from '../src/i18n/packs.js';
+import en from '../src/i18n/en.js';
+import kk from '../src/i18n/kk.js';
+registerPack('en', en);
+registerPack('kk', kk);
 import { faq } from '../src/data/faq.js';
 import { servicePages } from '../src/data/services.js';
 import { brand } from '../src/data/brand.js';
@@ -43,9 +51,57 @@ for (const route of routes) {
   }
   assert(html.includes('https://wa.me/77076840625?text=') && html.includes('tel:+77076840625'),route + ': contact links');
 }
+// Казахская и английская версии: свой язык, свои метаданные, hreflang и никаких русских остатков.
+for (const lang of ['kk','en']) {
+  for (const route of routes.map(path => localePath(path, lang))) {
+    const html = await readFile(join('dist',route.slice(1),'index.html'),'utf8');
+    const meta = pageMeta(route);
+    assert(html.includes('<html lang="' + lang + '">'),route + ': html lang');
+    assert(html.includes('data-lang="' + lang + '"'),route + ': root language marker');
+    assert.equal((html.match(/<h1\b/g) || []).length,1,route + ': one H1');
+    assert(html.includes('<title>' + meta.title + '</title>'),route + ': static title');
+    assert(!titles.has(meta.title),route + ': unique title'); titles.add(meta.title);
+    assert(!descriptions.has(meta.description),route + ': unique description'); descriptions.add(meta.description);
+    assert(meta.description.length >= 90 && meta.description.length <= 170,route + ': description length ' + meta.description.length);
+    assert(html.includes('rel="canonical" href="' + brand.url.slice(0,-1) + route + '"'),route + ': canonical');
+    assert(html.includes('name="robots" content="index, follow'),route + ': indexable');
+    const base = splitPath(route).path;
+    for (const [code, prefix] of [['ru',''],['kk','/kk'],['en','/en'],['x-default','']])
+      assert(html.includes('hreflang="' + code + '" href="' + brand.url.slice(0,-1) + prefix + base + '"'),route + ': hreflang ' + code);
+    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert(schema['@graph'].some(item => item.inLanguage === lang),route + ': WebPage inLanguage');
+    setLang(lang);
+    const expectedFaq = base === '/' ? getFaq() : getServicePages().find(page => page.path === base).faq;
+    const actualFaq = schema['@graph'].find(item => item['@type'] === 'FAQPage');
+    assert.deepEqual(actualFaq.mainEntity.map(item => ({q:item.name,a:item.acceptedAnswer.text})),expectedFaq);
+    // Внутренние ссылки ведут на страницы того же языка (кроме переключателя языка и общих файлов).
+    const body = html.slice(html.indexOf('<div id="root"')).replace(/<nav class="lang-switch"[\s\S]*?<\/nav>/,'');
+    for (const match of body.matchAll(/href="(\/[^"#?]*)/g)) {
+      const path = match[1];
+      if (/^\/(photo-credits|media|assets|fonts|logo)/.test(path)) continue;
+      assert(path.startsWith('/' + lang + '/'),route + ': link stays in ' + lang + ': ' + path);
+      await access(join('dist',path.slice(1),'index.html'));
+    }
+    const text = body.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<blockquote>[\s\S]*?<\/blockquote>/g,'').replace(/<[^>]+>/g,'\n')
+      .split('\n').map(line => line.trim()).filter(Boolean)
+      // Имена авторов отзывов из 2GIS остаются как есть.
+      .filter(line => !/^[А-ЯЁ][а-яё]+( [А-ЯЁ]\.)?$|^[А-ЯЁ]{2}$/.test(line));
+    if (lang === 'en') assert.deepEqual(text.filter(line => /[А-Яа-яЁё]/.test(line)),[],route + ': no Cyrillic in English page');
+    else assert.deepEqual(text.filter(line => /(^|[\s(«])(и|в|на|для|от|по|что|это|или|бесплатно|мастер)(?=[\s,.»)]|$)/i.test(line) || /[ёъЁЪ]/.test(line)),[],route + ': no Russian phrases in Kazakh page');
+    assert(html.includes('https://wa.me/77076840625?text=') && html.includes('tel:+77076840625'),route + ': contact links');
+  }
+  for (const route of allLegalRoutes.filter(path => path.startsWith('/' + lang + '/'))) {
+    const html = await readFile(join('dist',route.slice(1),'index.html'),'utf8');
+    assert(html.includes('<html lang="' + lang + '">') && html.includes('noindex, follow'),route + ': legal page language and noindex');
+  }
+}
+setLang('ru');
+// Все языки — одинаковый набор подписей интерфейса.
+for (const [lang, data] of [['kk', kk], ['en', en]]) assert.deepEqual(Object.keys(data.ui).sort(),Object.keys(uiStrings.ru).sort(),lang + ': UI strings complete');
 const sitemap = await readFile('public/sitemap.xml','utf8');
-assert.equal((sitemap.match(/<loc>/g)||[]).length,routes.length);
-for (const route of routes) assert(sitemap.includes(brand.url.slice(0,-1) + route));
+assert.equal((sitemap.match(/<loc>/g)||[]).length,allRoutes.length);
+for (const route of allRoutes) assert(sitemap.includes('<loc>' + brand.url.slice(0,-1) + route + '</loc>'));
+assert.equal(await readFile('dist/sitemap.xml','utf8'),sitemap);
 assert((await readFile('dist/robots.txt','utf8')).includes('Sitemap: ' + brand.url + 'sitemap.xml'));
 assert((await readFile('dist/404.html','utf8')).includes('noindex, follow'));
 assert(!(await readdir('dist')).includes('services'),'Original PNGs are not deployed');
@@ -62,7 +118,7 @@ if (oldAddress.error?.code === 'ENOENT') {
 const diagnosisPattern = 'диагност.{0,60}3[[:space:]]*000|' + 'бесплатно' + ' при ремонте';
 const paidDiagnosis = spawnSync('rg',['-ni',diagnosisPattern,'src','public','docs'],{encoding:'utf8'});
 if (!paidDiagnosis.error) assert.equal(paidDiagnosis.status,1,'No paid diagnosis contradiction: ' + paidDiagnosis.stdout);
-console.log('STATIC_QA_PASS',JSON.stringify({pages:routes.length,uniqueTitles:titles.size,uniqueDescriptions:descriptions.size,faqMatches:true,address:brand.address}));
+console.log('STATIC_QA_PASS',JSON.stringify({pages:routes.length,localizedPages:allRoutes.length,uniqueTitles:titles.size,uniqueDescriptions:descriptions.size,faqMatches:true,address:brand.address}));
 
 const creditsHtml = await readFile('dist/photo-credits/index.html','utf8');
 assert(creditsHtml.includes('noindex, follow') && creditsHtml.includes('creativecommons.org'),'Photo attribution is deployed');

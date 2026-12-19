@@ -1,4 +1,6 @@
-export const brand = Object.freeze({
+import { pack } from '../i18n/packs.js';
+
+const base = {
   name: 'PRIME IT',
   // Реквизиты продавца (Закон РК «О защите прав потребителей», ст. 7 и 24).
   // У ИП идентификатор — ИИН; БИН выдаётся юрлицам. Проверьте по свидетельству/уведомлению.
@@ -33,4 +35,13 @@ export const brand = Object.freeze({
   twoGisReviewsUrl: 'https://2gis.kz/almaty/firm/70000001078609004/tab/reviews',
   // Exact destination link exposed by the verified 2GIS card; no inferred coordinates.
   routeUrl: 'https://2gis.kz/almaty/directions/points/%7C76.884087%2C43.234996%3B70000001078609004',
-});
+};
+
+// Поля, которые зависят от языка страницы: на казахской и английской версиях
+// берутся из переводов, остальные (телефон, ИИН, ссылки) — общие.
+const localized = ['legalName', 'taxIdLabel', 'city', 'street', 'address', 'hours', 'serviceType', 'serviceArea',
+  'intake', 'visitNotice', 'visitDetails', 'warranty'];
+const shared = Object.fromEntries(Object.entries(base).filter(([key]) => !localized.includes(key)));
+export const brand = Object.freeze(Object.defineProperties(shared, Object.fromEntries(localized.map(key => [key, {
+  enumerable: true, get: () => pack()?.brand[key] ?? base[key],
+}]))));

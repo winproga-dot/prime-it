@@ -3,8 +3,11 @@ import { brand } from '../data/brand.js';
 import ContactLink from './ContactLink.jsx';
 import Icon from './Icon.jsx';
 import useMeasuredHeight from '../hooks/useMeasuredHeight.js';
-const nav = [['services','Услуги'],['pricing','Цены'],['reviews','Отзывы'],['faq','FAQ'],['contact','Контакты']];
-export default function Header({ home = false, localSections = false, message, context }) {
+import LangSwitch from './LangSwitch.jsx';
+import { t } from '../i18n/ui.js';
+import { localePath } from '../i18n/lang.js';
+const nav = ['services','pricing','reviews','faq','contact'];
+export default function Header({ home = false, path = '/', localSections = false, message, context }) {
   const [open, setOpen] = useState(false);
   const headerRef = useRef(null);
   const toggleRef = useRef(null);
@@ -46,7 +49,7 @@ export default function Header({ home = false, localSections = false, message, c
     return () => { timers.forEach(clearTimeout); observer.disconnect(); window.removeEventListener('resize', place);
       links.forEach(link => link.removeEventListener('mouseenter', enter)); navEl.removeEventListener('mouseleave', leave); };
   }, []);
-  const href = id => (home || (localSections && ['faq','contact'].includes(id)) ? '' : '/') + '#' + id;
+  const href = id => (home || (localSections && ['faq','contact'].includes(id)) ? '' : localePath('/')) + '#' + id;
   useEffect(() => {
     if (!open) return;
     navRef.current?.querySelector('a')?.focus({ preventScroll:true });
@@ -69,19 +72,20 @@ export default function Header({ home = false, localSections = false, message, c
   }, [open]);
   return <header ref={headerRef} className="site-header">
     <div className="container header-inner">
-      <a className="brand" href="/" aria-label="PRIME IT — главная">
+      <a className="brand" href={localePath('/')} aria-label={t('brand.aria')}>
         <img src="/logo.jpg" width="40" height="40" alt="" decoding="async" />
-        <span><strong>PRIME<span className="brand-accent"> IT</span></strong><small>Выездной сервис · Алматы</small></span>
+        <span><strong>PRIME<span className="brand-accent"> IT</span></strong><small>{t('brand.small')}</small></span>
       </a>
-      <nav ref={navRef} className={'header-nav ' + (open ? 'is-open' : '')} id="primary-navigation" aria-label="Основная навигация">
+      <nav ref={navRef} className={'header-nav ' + (open ? 'is-open' : '')} id="primary-navigation" aria-label={t('nav.aria')}>
         <span className="nav-indicator" aria-hidden="true" />
-        {nav.map(([id,label]) => <a key={id} href={href(id)} onClick={() => setOpen(false)}>{label}</a>)}
+        {nav.map(id => <a key={id} href={href(id)} onClick={() => setOpen(false)}>{t('nav.' + id)}</a>)}
       </nav>
       <div className="header-actions">
+        <LangSwitch path={path} />
         <ContactLink type="phone" location="header" className="header-phone">{brand.phoneDisplay}</ContactLink>
-        <ContactLink location="header" message={message} context={context} className="button button-primary header-whatsapp" aria-label="Написать в WhatsApp">WhatsApp</ContactLink>
+        <ContactLink location="header" message={message} context={context} className="button button-primary header-whatsapp" aria-label={t('header.whatsappAria')}>WhatsApp</ContactLink>
         <button ref={toggleRef} type="button" className="icon-button menu-toggle" aria-controls="primary-navigation"
-          aria-expanded={open} aria-label={open ? 'Закрыть меню' : 'Открыть меню'} onClick={() => setOpen(!open)}>
+          aria-expanded={open} aria-label={open ? t('menu.close') : t('menu.open')} onClick={() => setOpen(!open)}>
           <Icon name={open ? 'X' : 'Menu'} size={23} />
         </button>
       </div>

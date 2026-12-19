@@ -2,8 +2,10 @@ import { messages } from '../utils/whatsapp.js';
 import { track } from '../utils/analytics.js';
 import ContactLink from './ContactLink.jsx';
 import Icon from './Icon.jsx';
+import { priceFrom } from '../i18n/lang.js';
+import { t } from '../i18n/ui.js';
 export function priceLabel(service) {
-  return service.price ? 'от ' + new Intl.NumberFormat('ru-RU').format(service.price) + ' ₸' : 'После диагностики';
+  return service.price ? priceFrom(service.price) : t('price.after');
 }
 export default function ServiceCard({ service, revealOrder = 0 }) {
   const image = '/media/' + service.image + '-640.webp';

@@ -10,9 +10,10 @@ npm run build
 npm run qa:static
 npx playwright install --with-deps chromium webkit
 npm run qa:browser
+npm run qa:i18n
 npm run qa:lighthouse
 ```
-Deploy the entire `dist/` directory. The build generates complete HTML for the home page and ten service pages. Do not replace service URLs with an SPA fallback to the home page.
+Deploy the entire `dist/` directory. The build generates complete HTML for the home page and ten service pages in three languages: Russian (no prefix), Kazakh (`/kk/`) and English (`/en/`), with `hreflang` links and a multilingual sitemap. Do not replace service URLs with an SPA fallback to the home page.
 
 ## Source
 - `src/data/brand.js`: the only source of contact information.
@@ -21,6 +22,7 @@ Deploy the entire `dist/` directory. The build generates complete HTML for the h
 - `src/data/reviews.js`: verified real 2GIS excerpts, dates, individual ratings, profile photos and source URLs.
 - `src/data/media.js`: real service photographs, authors and checked Creative Commons licenses.
 - `src/data/licenses.js`: existing license offers preserved from the project.
+- `src/i18n/`: languages. `lang.js` (language from the URL, `localePath`, prices), `ui.js` (Russian interface labels, `t()`), `ui-kk.js` / `ui-en.js`, `kk.js` / `en.js` (full translations, loaded only on their own pages), `data.js` (localized data getters). Russian data in `src/data/` stays the source; prices, photos and links are shared by all languages. After adding a route, regenerate the sitemap with `WRITE_SITEMAP=1 npm run build`.
 - `src/components/` and `src/pages/`: one responsive interface.
 - `scripts/prepare-assets.mjs`: responsive image derivatives, photo credits, social preview and the prepared video.
 - `scripts/prerender.mjs`: server-rendered HTML and metadata at build time.

@@ -7,7 +7,7 @@
 import { captureAdSource } from './adSource.js';
 export const analyticsEvents = Object.freeze([
   'whatsapp_click', 'phone_click', 'route_click', 'service_click',
-  'symptom_selected', 'review_2gis_click', 'telegram_click',
+  'symptom_selected', 'review_2gis_click', 'telegram_click', 'language_switch',
 ]);
 const env = import.meta.env || {};
 export const metrikaId = /^\d{5,12}$/.test(env.VITE_YANDEX_METRIKA_ID || '') ? Number(env.VITE_YANDEX_METRIKA_ID) : null;
