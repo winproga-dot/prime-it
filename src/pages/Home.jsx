@@ -11,7 +11,8 @@ import Licenses from '../components/Licenses.jsx';
 import FAQ from '../components/FAQ.jsx';
 import Location from '../components/Location.jsx';
 import useScrollReveal from '../hooks/useScrollReveal.js';
-import { faq } from '../data/faq.js';
+import { getFaq } from '../i18n/data.js';
+import { t } from '../i18n/ui.js';
 import { brand } from '../data/brand.js';
 
 // Порядок по воронке: оффер → доверие → вход через проблему → главные услуги →
@@ -21,15 +22,15 @@ export default function Home({ symptom, onSymptomSelect, message, context }) {
   useScrollReveal(rootRef);
   return <main id="main" ref={rootRef} className="home-page">
     <Hero message={message} context={context} />
-    <Marquee items={getContent().marquee.items.filter(Boolean)} label="Преимущества PRIME IT" />
+    <Marquee items={getContent().marquee.items.filter(Boolean)} label={t('marquee.aria')} />
     <Symptoms selected={symptom} onSelect={onSymptomSelect} />
     <Showcase />
     <PriceBook />
     <Licenses />
     <Reviews />
     <RepairProcess compact message={message} context={context} />
-    <FAQ items={faq} message={message} context={context} />
-    <Marquee tone="outline" items={['Мастер приедет сам', 'PRIME IT®', brand.serviceType]} />
+    <FAQ items={getFaq()} message={message} context={context} />
+    <Marquee tone="outline" items={[t('marquee.outline1'), 'PRIME IT®', brand.serviceType]} />
     <Location message={message} context={context} />
   </main>;
 }
