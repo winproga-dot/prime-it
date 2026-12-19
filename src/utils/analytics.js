@@ -67,7 +67,12 @@ export async function initAnalytics() {
     window.va = window.va || function va() { (window.vaq = window.vaq || []).push(arguments); };
     addScript('/_vercel/insights/script.js');
   }
-  if (consentRequired && getConsent() === 'granted') loadConsentedAnalytics();
+  // Счётчики подключаем после загрузки страницы, чтобы медленные серверы аналитики
+  // не задерживали сайт (кадры видео, картинки).
+  if (consentRequired && getConsent() === 'granted') {
+    if (document.readyState === 'complete') loadConsentedAnalytics();
+    else window.addEventListener('load', loadConsentedAnalytics, { once: true });
+  }
 }
 
 export function track(event, properties = {}) {

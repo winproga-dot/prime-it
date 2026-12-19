@@ -167,7 +167,16 @@ export default function useVideoScrub() {
       await Promise.all(Array.from({ length: 4 }, worker));
       if (!disposed) root.dataset.loaded = 'true';
     };
-    const start = () => (window.requestIdleCallback || (cb => setTimeout(cb, 200)))(load);
+    // Кадры не ждут события load: его задерживают сторонние скрипты (Метрика, Google Analytics
+    // после согласия на cookie), и при медленном ответе их серверов кадры не грузились вовсе —
+    // подписи менялись, а картинка стояла. Начинаем после загрузки страницы или через 1,5 с.
+    let started = false;
+    const start = () => {
+      if (started || disposed) return;
+      started = true;
+      if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 500 }); else setTimeout(load, 50);
+    };
+    const fallback = setTimeout(start, 1500);
     if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true });
 
     const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; if (visible) onScroll(); });
@@ -178,7 +187,7 @@ export default function useVideoScrub() {
     target = current = measure(); resize();
     return () => {
       disposed = true; cancelAnimationFrame(raf); progressAnimation?.cancel(); frames.forEach(frame => frame?.source?.close?.()); observer.disconnect(); resizeObserver.disconnect();
-      window.removeEventListener('scroll', onScroll); window.removeEventListener('load', start);
+      window.removeEventListener('scroll', onScroll); window.removeEventListener('load', start); clearTimeout(fallback);
     };
   }, []);
   return ref;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chromium, webkit, devices } from 'playwright';
 import { startServer } from './serve-build.mjs';
 const server = await startServer(4174);
-const engines = process.env.QA_ENGINES ? process.env.QA_ENGINES.split(',') : ['chromium','webkit'];
+const engines = process.env.QA_ENGINES !== undefined ? process.env.QA_ENGINES.split(',').filter(Boolean) : ['chromium','webkit'];
 const contexts = [
   ['desktop', { viewport:{ width:1366, height:768 } }],
   ['desktop-reduced', { viewport:{ width:1440, height:900 }, reducedMotion:'reduce' }],
@@ -25,6 +25,24 @@ try {
         } finally { await browser.close().catch(() => {}); }
       }
     }
+  }
+  // Медленный сторонний ресурс (например, счётчик аналитики) задерживает событие load —
+  // кадры всё равно должны загрузиться, а видео прокручиваться.
+  {
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext(devices['Pixel 7']);
+      await context.route('**/__never-loads.png', () => {});
+      await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const img = new Image(); img.src = '/__never-loads.png'; document.body.append(img); }));
+      const page = await context.newPage();
+      await page.goto(server.url + '/', { waitUntil:'domcontentloaded' });
+      await page.waitForFunction(() => document.querySelector('#hero').dataset.loaded === 'true', null, { timeout:30000 });
+      assert.notEqual(await page.evaluate(() => document.readyState), 'complete', 'load event is really delayed in this scenario');
+      const end = await page.evaluate(() => Number(document.querySelector('#hero').dataset.rangeEnd));
+      await page.evaluate(y => scrollTo(0, y), end + 20);
+      await page.waitForFunction(() => Number(document.querySelector('#hero').dataset.frame) >= 78, null, { timeout:8000 });
+      console.log('HERO_VIDEO_OK chromium delayed-load');
+    } finally { await browser.close(); }
   }
   console.log('HERO_VIDEO_QA_PASS');
 } finally { await server.close(); }
