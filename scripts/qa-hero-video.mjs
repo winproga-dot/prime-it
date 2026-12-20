@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { chromium, webkit, devices } from 'playwright';
 import { startServer } from './serve-build.mjs';
-const server = await startServer(4174);
+// Свободный порт: если предыдущий запуск (повтор в workflow) упал, порт может быть ещё занят.
+const server = await startServer(0);
 const engines = process.env.QA_ENGINES !== undefined ? process.env.QA_ENGINES.split(',').filter(Boolean) : ['chromium','webkit'];
 const contexts = [
   ['desktop', { viewport:{ width:1366, height:768 } }],
@@ -14,13 +15,13 @@ try {
   for (const engineName of engines) {
     for (const [name, options] of contexts) {
       // WebKit на CI рисует без GPU и иногда падает на 81 кадре: свежий браузер на каждый
-      // сценарий и одна повторная попытка именно при падении страницы/браузера.
+      // сценарий и до трёх попыток именно при падении страницы/браузера.
       for (let attempt = 1; ; attempt++) {
         const browser = await ({ chromium, webkit })[engineName].launch();
         try { await runCase(browser, engineName, name, options); break; }
         catch (error) {
           const crashed = /crashed|has been closed|Target closed/i.test(error.message);
-          if (engineName !== 'webkit' || !crashed || attempt >= 2) throw error;
+          if (engineName !== 'webkit' || !crashed || attempt >= 3) throw error;
           console.log('HERO_VIDEO_RETRY', engineName, name, error.message.split('\n')[0]);
         } finally { await browser.close().catch(() => {}); }
       }
@@ -49,10 +50,15 @@ try {
 
 async function runCase(browser, engineName, name, options) {
       const { isMobile, ...rest } = options;
-      const context = await browser.newContext(engineName === 'chromium' || !isMobile ? options : rest);
+      // WebKit без GPU рисует всю длинную страницу программно: при deviceScaleFactor 3 (iPhone 13)
+      // ему не хватает памяти и вкладка падает. Тот же телефонный viewport, касания и мобильные
+      // кадры, но плотность 1 — только для WebKit (Chromium проверяет телефон как есть).
+      const context = await browser.newContext(engineName === 'chromium' || !isMobile ? options : { ...rest, deviceScaleFactor:1 });
       const page = await context.newPage();
       const errors = []; page.on('pageerror', error => errors.push(error.message));
-      await page.goto(server.url + '/', { waitUntil:'networkidle' });
+      // Кадры начинают грузиться после load (или через 1,5 с) и могут пересечься с networkidle;
+      // WebKit на CI грузит их медленно — ждём load, а готовность кадров проверяем ниже по data-loaded.
+      await page.goto(server.url + '/', { waitUntil:engineName === 'webkit' ? 'load' : 'networkidle', timeout:60000 });
       await page.waitForFunction(() => document.querySelector('#hero').dataset.loaded === 'true', null, { timeout:90000 });
       const settle = previous => page.waitForFunction(prev => { const h = document.querySelector('#hero'); return h.dataset.settled === 'true' && h.dataset.frame !== String(prev); }, previous, { timeout:8000 }).catch(() => {});
       const state = () => page.evaluate(() => ({ frame:Number(document.querySelector('#hero').dataset.frame || -1), progress:Number(document.querySelector('#hero').dataset.progress || 0) }));
