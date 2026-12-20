@@ -2,6 +2,9 @@
 // на десктопе и телефоне, в том числе при «уменьшить анимацию».
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium, webkit, devices } from 'playwright';
 import { startServer } from './serve-build.mjs';
 // Свободный порт: если предыдущий запуск (повтор в workflow) упал, порт может быть ещё занят.
@@ -18,14 +21,17 @@ try {
       // WebKit на CI рисует без GPU и иногда падает на 81 кадре: свежий браузер на каждый
       // сценарий и до трёх попыток именно при падении страницы/браузера.
       for (let attempt = 1; ; attempt++) {
-        const browser = await ({ chromium, webkit })[engineName].launch();
+        // WebKit: рисование на CPU (Skia) вместо программного OpenGL (llvmpipe), на котором
+        // вкладка зависала, и чистый кэш на каждый запуск, чтобы зависание не переходило дальше.
+        const cache = engineName === 'webkit' ? mkdtempSync(join(tmpdir(), 'hero-webkit-')) : null;
+        const browser = await ({ chromium, webkit })[engineName].launch(cache ? { env:{ ...process.env, XDG_CACHE_HOME:cache, WEBKIT_SKIA_ENABLE_CPU_RENDERING:'1' } } : {});
         try { await runCase(browser, engineName, name, options); break; }
         catch (error) {
           const crashed = /crashed|has been closed|Target closed/i.test(error.message);
           if (engineName !== 'webkit' || !crashed || attempt >= 3) throw error;
           console.log('HERO_VIDEO_RETRY', engineName, name, error.message.split('\n')[0]);
           diagnostics();
-        } finally { await browser.close().catch(() => {}); }
+        } finally { await browser.close().catch(() => {}); if (cache) rmSync(cache, { recursive:true, force:true }); }
       }
     }
   }
@@ -52,7 +58,7 @@ try {
 
 // Временная диагностика падений WebKit на CI: память, /dev/shm и оставшиеся процессы.
 function diagnostics() {
-  try { console.log(execSync("free -m; df -h /dev/shm /tmp; ls /dev/shm | wc -l; du -sh /dev/shm 2>/dev/null; ps -eo pid,rss,etime,args --sort=-rss | grep -iE 'webkit|minibrowser|pw_run' | grep -v grep | head", { encoding:'utf8', shell:'/bin/bash' })); }
+  try { console.log(execSync("free -m; df -h /dev/shm /tmp; ls /dev/shm | wc -l; du -sh /dev/shm 2>/dev/null; du -sh ~/.cache/* 2>/dev/null | sort -h | tail -5; ps -eo pid,rss,etime,args --sort=-rss | grep -iE 'webkit|minibrowser|pw_run' | grep -v grep | head", { encoding:'utf8', shell:'/bin/bash' })); }
   catch (error) { console.log('HERO_VIDEO_DIAG_FAILED', error.message); }
 }
 
