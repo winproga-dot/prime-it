@@ -33,8 +33,6 @@ jobs:
       - name: Install Chrome and Safari engines
         run: npx playwright install --with-deps chromium webkit
       - name: Hero video scroll QA (desktop, mobile, reduced motion)
-        env:
-          DEBUG: pw:browser
         # Second full run only after the first one fails; leftover WebKit processes from a crashed
         # run are killed first so they don't take memory from the retry.
         run: |
