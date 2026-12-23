@@ -15,6 +15,19 @@ export const ga4Id = /^G-[A-Z0-9]{4,16}$/.test(env.VITE_GA4_ID || '') ? env.VITE
 export const consentRequired = Boolean(metrikaId || ga4Id);
 const CONSENT_KEY = 'primeit-analytics-consent';
 
+// Нажатия «WhatsApp», «Позвонить» и Telegram — уведомлением владельцу в Telegram-бот.
+// Без cookie и без данных о посетителе: только кнопка, площадка и услуга.
+const CONTACT_EVENTS = ['whatsapp_click', 'phone_click', 'telegram_click'];
+const isLocal = () => /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+const reported = new Map();
+function reportContact(event, { service, ad_source: source }) {
+  if (!CONTACT_EVENTS.includes(event) || isLocal() || !navigator.sendBeacon) return;
+  if (Date.now() - (reported.get(event) || 0) < 30000) return; // двойное нажатие
+  reported.set(event, Date.now());
+  const page = window.location.pathname.split('/').filter(Boolean).pop(); // звонок из шапки — без услуги, берём страницу
+  navigator.sendBeacon('/api/event/', new Blob([JSON.stringify({ event, service: service || page, source })], { type: 'application/json' }));
+}
+
 let provider = null;
 let consentLoaded = false;
 export function setAnalyticsProvider(callback) {
@@ -61,8 +74,7 @@ function loadConsentedAnalytics() {
 export async function initAnalytics() {
   if (typeof window === 'undefined') return;
   captureAdSource();
-  const local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-  if (!local) {
+  if (!isLocal()) {
     // Скрипт отдаётся самим Vercel после включения Web Analytics в проекте.
     window.va = window.va || function va() { (window.vaq = window.vaq || []).push(arguments); };
     addScript('/_vercel/insights/script.js');
@@ -79,6 +91,7 @@ export function track(event, properties = {}) {
   if (typeof window === 'undefined' || !analyticsEvents.includes(event)) return;
   try {
     window.dispatchEvent(new CustomEvent('primeit:analytics', { detail: { event, ...properties } }));
+    reportContact(event, properties);
     if (provider) provider(event, properties);
     if (window.va) window.va('event', { name: event, data: properties });
     if (consentLoaded && metrikaId && window.ym) window.ym(metrikaId, 'reachGoal', event, properties);
