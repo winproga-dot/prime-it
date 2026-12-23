@@ -30,6 +30,8 @@ jobs:
         run: npm run build
       - name: Check crawlable HTML, metadata and content
         run: npm run qa:static
+      - name: Telegram bot (clicks, leads, reports, protection)
+        run: npm run qa:bot
       - name: Install Chrome and Safari engines
         run: npx playwright install --with-deps chromium webkit
       - name: Hero video scroll QA (desktop, mobile, reduced motion)
