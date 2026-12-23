@@ -267,6 +267,7 @@ export default {
         { h: 'Cookies and web analytics', p: [
           'The site uses Vercel Web Analytics — without cookies and without identifying visitors.',
           'If you arrived via an ad or a tagged link, only the name of the source (for example, “Google” or “2GIS”) is stored in your browser until you close the tab. It is added to the WhatsApp message text, which you see and send yourself.',
+          'When you tap WhatsApp, Call or Telegram, the site notifies us of the tap itself: which button, on which service page and from which source you came. The notification contains no name, phone number or message text.',
           'Yandex Metrica and Google Analytics are enabled only after you consent in the banner on the site. You can decline or withdraw consent at any time via the “Cookie settings” link at the bottom of the page.',
         ] },
         { h: 'Storage and disclosure', p: ['We do not sell or pass your data to third parties, except as required by the laws of the Republic of Kazakhstan. Correspondence is kept in the messenger and email no longer than needed for the purposes of processing and the warranty period.'] },
