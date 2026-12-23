@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const mime = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8','.json':'application/json','.woff2':'font/woff2','.ico':'image/x-icon' };
-const routes = { '/api/login':'api/login.js', '/api/logout':'api/logout.js', '/api/admin/session':'api/admin/session.js', '/api/admin/content':'api/admin/content.js', '/api/admin/upload':'api/admin/upload.js' };
+const routes = { '/api/login':'api/login.js', '/api/logout':'api/logout.js', '/api/admin/session':'api/admin/session.js', '/api/admin/content':'api/admin/content.js', '/api/admin/upload':'api/admin/upload.js', '/api/event':'api/event.js', '/api/telegram':'api/telegram.js', '/api/cron/report':'api/cron/report.js' };
 
 export async function startDevServer({ port = 4300, buildCommand = ['npm', ['run', 'build']] } = {}) {
   const deploy = { state: 'idle', builds: 0, log: '' };
