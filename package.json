@@ -14,6 +14,7 @@
     "qa:browser": "node scripts/qa-browser.mjs",
     "qa:lighthouse": "node scripts/lighthouse.mjs",
     "qa:admin": "node scripts/qa-admin.mjs",
+    "qa:bot": "node --test scripts/qa-bot.mjs",
     "qa:i18n": "node scripts/qa-i18n.mjs",
     "ads": "node scripts/ads/build-ads.mjs"
   },

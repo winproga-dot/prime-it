@@ -154,6 +154,12 @@
       ]
     }
   ],
+  "crons": [
+    {
+      "path": "/api/cron/report/",
+      "schedule": "0 4 * * *"
+    }
+  ],
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
