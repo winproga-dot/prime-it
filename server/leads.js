@@ -80,13 +80,25 @@ export async function lastLeads(limit = 10) {
   return (await Promise.all((ids || []).map(getLead))).filter(Boolean);
 }
 
+// Расход рекламы: по одной записи на площадку и день, свежие данные заменяют старые.
+export const saveSpend = (platform, currency, days) => redis(...days.flatMap(({ date, cost, clicks, calls }) => [
+  ['HSET', 'spend:' + date, platform, JSON.stringify({ currency, cost, clicks, calls })],
+  ['EXPIRE', 'spend:' + date, KEEP_SECONDS],
+]));
+
 // Дни включительно: from и to в виде ГГГГ-ММ-ДД.
 export async function stats(from, to) {
   const days = [];
   for (let day = from; day <= to; day = shiftDay(day, 1)) days.push(day);
-  const rows = await redis(...days.map(day => ['HGETALL', 'clicks:' + day]),
+  const rows = await redis(...days.map(day => ['HGETALL', 'clicks:' + day]), ...days.map(day => ['HGETALL', 'spend:' + day]),
     ['ZRANGEBYSCORE', 'leads', dayStart(from), dayStart(shiftDay(to, 1)) - 1]);
   const ids = rows.pop() || [];
+  const spend = {};
+  for (const row of rows.splice(days.length)) for (const [platform, saved] of Object.entries(toObject(row))) {
+    const { currency, cost, clicks, calls } = JSON.parse(saved);
+    const total = spend[platform] ||= { currency, cost: 0, clicks: 0, calls: 0 };
+    total.cost += cost; total.clicks += clicks; total.calls += calls;
+  }
   const clicks = [];
   for (const row of rows) for (const [key, count] of Object.entries(toObject(row))) {
     const [channel, source, service] = key.split('|');
@@ -94,5 +106,5 @@ export async function stats(from, to) {
   }
   const leads = [];
   for (let i = 0; i < ids.length; i += 50) leads.push(...await Promise.all(ids.slice(i, i + 50).map(getLead)));
-  return { clicks, leads: leads.filter(Boolean) };
+  return { clicks, leads: leads.filter(Boolean), spend };
 }

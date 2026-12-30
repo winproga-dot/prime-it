@@ -1,7 +1,9 @@
 // Telegram-бот владельца: уведомления о нажатиях на сайте, отметка обращений и отчёты.
 // Ключ бота — только в переменной окружения TELEGRAM_BOT_TOKEN. Отвечает одному человеку: TELEGRAM_OWNER_ID.
 import { createHmac } from 'node:crypto';
+import { brand } from '../src/data/brand.js';
 import { services } from '../src/data/services.js';
+import { googleAdsScript } from './adsScript.js';
 import { addLead, almatyDay, forget, getLead, hasStorage, lastLeads, once, shiftDay, stats, updateLead } from './leads.js';
 
 export const CHANNELS = { w: 'WhatsApp', p: 'Звонок', t: 'Telegram', m: 'Вручную' };
@@ -26,6 +28,9 @@ export function botConfig() {
 // Подпись вебхука выводится из ключа бота: ещё один секрет заводить не нужно.
 export const webhookSecret = () => createHmac('sha256', botConfig().token).update('prime-it-webhook').digest('hex');
 
+// Ключ, с которым рекламная площадка присылает расход.
+export const spendKey = platform => createHmac('sha256', botConfig().token).update('prime-it-spend:' + platform).digest('hex');
+
 export async function telegram(method, params = {}) {
   const response = await fetch('https://api.telegram.org/bot' + botConfig().token + '/' + method, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
@@ -38,6 +43,8 @@ const button = (text, data) => ({ text, callback_data: data });
 const keyboard = rows => ({ reply_markup: { inline_keyboard: rows } });
 const pairs = items => items.reduce((rows, item, i) => { if (i % 2) rows.at(-1).push(item); else rows.push([item]); return rows; }, []);
 const money = value => String(Math.round(value)).replace(/\B(?=(\d{3})+$)/g, ' ') + ' ₸';
+const price = (value, currency) => currency === 'KZT' ? money(value) : value.toFixed(2).replace('.', ',') + ' ' + (currency === 'USD' ? '$' : currency);
+const PLATFORMS = { google: 'Google Ads', yandex: 'Яндекс Директ' };
 const clock = time => new Date(time + 5 * 3600 * 1000).toISOString().slice(11, 16);
 const dayMonth = day => day.slice(8, 10) + '.' + day.slice(5, 7);
 
@@ -64,7 +71,7 @@ function leadView(lead) {
 const sourceRows = make => pairs(Object.entries(SOURCES).map(([id, name]) => button(name, make(id))));
 
 export async function report(from, to, title) {
-  const { clicks, leads } = await stats(from, to);
+  const { clicks, leads, spend } = await stats(from, to);
   const sum = (items, key, value = () => 1) => {
     const out = new Map();
     for (const item of items) out.set(item[key], (out.get(item[key]) || 0) + value(item));
@@ -73,7 +80,15 @@ export async function report(from, to, title) {
   const total = clicks.reduce((n, click) => n + click.count, 0);
   const done = leads.filter(lead => lead.status === 'done');
   const income = done.reduce((n, lead) => n + lead.amount, 0);
-  const lines = ['📊 ' + title, '', 'Нажатий на сайте: ' + total];
+  const lines = ['📊 ' + title, ''];
+  for (const [platform, ad] of Object.entries(spend)) {
+    const came = leads.filter(lead => lead.source === platform).length;
+    lines.push('💸 ' + PLATFORMS[platform] + ': ' + price(ad.cost, ad.currency), '  Кликов: ' + ad.clicks + (ad.clicks ? ', по ' + price(ad.cost / ad.clicks, ad.currency) : ''));
+    if (ad.calls) lines.push('  Из них на кнопку звонка: ' + ad.calls);
+    if (came && ad.cost) lines.push('  Одно обращение обошлось в ' + price(ad.cost / came, ad.currency));
+    lines.push('');
+  }
+  lines.push('Нажатий на сайте: ' + total);
   for (const [channel, count] of sum(clicks, 'channel', click => click.count)) lines.push('  ' + CHANNELS[channel] + ': ' + count);
   if (total) {
     lines.push('', 'Откуда нажимали:');
@@ -111,6 +126,7 @@ async function onMessage(message) {
     + 'Когда клиент написал или позвонил, нажмите «✅ Клиент обратился». Если он нашёл вас без сайта, нажмите «➕ Обращение».'
     + (hasStorage() ? '' : '\n\n' + NO_STORAGE), MENU);
   if (!hasStorage()) return say(NO_STORAGE);
+  if (text === '/google') return sendGoogleScript();
   const asked = message.reply_to_message?.from?.is_bot && /^💰 Сумма заказа №(\d+)/.exec(message.reply_to_message.text || '');
   if (asked) {
     const amount = parseAmount(text);
@@ -130,6 +146,12 @@ async function onMessage(message) {
   if (text === WEEK) return say(await report(shiftDay(today, -6), today, 'За 7 дней'), MENU);
   if (text === MONTH) return say(await report(shiftDay(today, -29), today, 'За 30 дней'), MENU);
   return say('Выберите действие на кнопках внизу.', MENU);
+}
+const escapeHtml = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+async function sendGoogleScript() {
+  await say('Скрипт для Google Ads. В нём личный ключ, никому его не пересылайте.\n\n1. Google Ads → Инструменты → Массовые действия → Скрипты → «+».\n'
+    + '2. Удалите всё в поле и вставьте текст из следующего сообщения.\n3. Нажмите «Авторизовать», затем «Выполнить».\n4. В списке скриптов поставьте частоту «Ежечасно».');
+  return say('<pre>' + escapeHtml(googleAdsScript(brand.url + 'api/spend/', spendKey('google'))) + '</pre>', { parse_mode: 'HTML' });
 }
 const askAmount = (id, note = 'Ответьте на это сообщение числом, например 15000.') =>
   say('💰 Сумма заказа №' + id + '\n' + note, { reply_markup: { force_reply: true, input_field_placeholder: '15000' } });
