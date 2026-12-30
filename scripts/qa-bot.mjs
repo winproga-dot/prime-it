@@ -37,7 +37,8 @@ delete process.env.CRON_SECRET;
 const event = await import('../api/event.js');
 const hook = await import('../api/telegram.js');
 const cron = await import('../api/cron/report.js');
-const { parseAmount, serviceId, webhookSecret } = await import('../server/bot.js');
+const spend = await import('../api/spend.js');
+const { parseAmount, serviceId, spendKey, webhookSecret } = await import('../server/bot.js');
 
 let ip = 0;
 const click = (body, headers = {}) => event.POST(new Request(SITE + '/api/event/', { method: 'POST',
@@ -132,6 +133,34 @@ test('утренний отчёт: раз в день, не раньше 9:00, �
 test('подключение вебхука: адрес со слешем и подпись', async () => {
   assert.deepEqual(await (await hook.GET()).json(), { token: true, owner: true, storage: true, webhook: true });
   assert.equal(last('setWebhook').url, SITE + '/api/telegram/'); assert.equal(last('setWebhook').secret_token, webhookSecret());
+});
+test('расход Google Ads: скрипт из бота выполняется и попадает в отчёт', async () => {
+  await write('/google');
+  const code = last('sendMessage').text.replace(/<\/?pre>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  assert(last('sendMessage').text.length < 4096);
+  const today = new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+  const queries = []; let request;
+  const run = () => new Function('AdsApp', 'Utilities', 'UrlFetchApp', 'Logger', code + '\nmain();')({
+    currentAccount: () => ({ getTimeZone: () => 'Asia/Almaty', getCurrencyCode: () => 'USD' }),
+    search: query => { queries.push(query); const rows = query.includes('CALLS') ? [{ segments: { date: today }, metrics: { clicks: '2' } }]
+      : [{ segments: { date: today }, metrics: { costMicros: '3000000', clicks: '6' } }, { segments: { date: today }, metrics: { costMicros: '1200000', clicks: '4' } }];
+      return { hasNext: () => rows.length > 0, next: () => rows.shift() }; },
+  }, { formatDate: date => new Date(date.getTime() + 5 * 3600 * 1000).toISOString().slice(0, 10) },
+  { fetch: (url, options) => { request = new Request(url, { method: 'POST', headers: options.headers, body: options.payload }); return { getResponseCode: () => 200 }; } }, { log: () => {} });
+  run(); assert.equal(request.url, SITE + '/api/spend/'); assert.equal((await spend.POST(request)).status, 200);
+  run(); await spend.POST(request); // повтор не удваивает расход
+  await write('➕ Обращение'); await press('v:google:clean', 200); await press('v:google:clean', 201);
+  await write('📊 7 дней');
+  assert.match(last('sendMessage').text, /Google Ads: 4,20 \$\n {2}Кликов: 10, по 0,42 \$\n {2}Из них на кнопку звонка: 2\n {2}Одно обращение обошлось в 2,10 \$/);
+});
+test('расход принимается только с ключом и в правильном виде', async () => {
+  const send = (body, key = spendKey('google')) => spend.POST(new Request(SITE + '/api/spend/', { method: 'POST', headers: { 'x-spend-key': key }, body: JSON.stringify(body) }));
+  const day = { date: '2026-12-23', cost: 1, clicks: 1, calls: 0 };
+  assert.equal((await send({ currency: 'USD', days: [day] }, 'x')).status, 403);
+  assert.equal((await send({ currency: 'USD', days: [{ ...day, cost: -1 }] })).status, 422);
+  assert.equal((await send({ currency: 'USD', days: [{ ...day, date: '2026-99-99' }] })).status, 422);
+  assert.equal((await send(null)).status, 422);
+  await write('/google', {}, 777); assert.equal(sent.length, 0);
 });
 test('страницы услуг и суммы распознаются', () => {
   for (const page of servicePages) if (services.some(service => service.path === page.path)) assert(serviceId(page.slug), page.slug);
