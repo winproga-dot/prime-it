@@ -35,7 +35,13 @@ jobs:
       - name: Install Chrome and Safari engines
         run: npx playwright install --with-deps chromium webkit
       - name: Hero video scroll QA (desktop, mobile, reduced motion)
-        run: node scripts/qa-hero-video.mjs || node scripts/qa-hero-video.mjs
+        # Second full run only after the first one fails; leftover WebKit processes from a crashed
+        # run are killed first so they don't take memory from the retry.
+        run: |
+          node scripts/qa-hero-video.mjs || {
+            pkill -9 -f 'MiniBrowser|WebKitWebProcess|WebKitNetworkProcess|pw_run.sh' || true
+            node scripts/qa-hero-video.mjs
+          }
       - name: Repair story and reduced motion QA
         run: node scripts/qa-motion.mjs || node scripts/qa-motion.mjs
       - name: Browser, mobile and accessibility QA

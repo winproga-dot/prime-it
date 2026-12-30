@@ -1,9 +1,13 @@
 // QA прокрутки видео в hero: кадр меняется от прокрутки вперёд и назад,
 // на десктопе и телефоне, в том числе при «уменьшить анимацию».
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium, webkit, devices } from 'playwright';
 import { startServer } from './serve-build.mjs';
-const server = await startServer(4174);
+// Свободный порт: если предыдущий запуск (повтор в workflow) упал, порт может быть ещё занят.
+const server = await startServer(0);
 const engines = process.env.QA_ENGINES !== undefined ? process.env.QA_ENGINES.split(',').filter(Boolean) : ['chromium','webkit'];
 const contexts = [
   ['desktop', { viewport:{ width:1366, height:768 } }],
@@ -14,15 +18,18 @@ try {
   for (const engineName of engines) {
     for (const [name, options] of contexts) {
       // WebKit на CI рисует без GPU и иногда падает на 81 кадре: свежий браузер на каждый
-      // сценарий и одна повторная попытка именно при падении страницы/браузера.
+      // сценарий и до трёх попыток именно при падении страницы/браузера.
       for (let attempt = 1; ; attempt++) {
-        const browser = await ({ chromium, webkit })[engineName].launch();
+        // WebKit: рисование на CPU (Skia) вместо программного OpenGL (llvmpipe), на котором
+        // вкладка зависала, и чистый кэш на каждый запуск, чтобы зависание не переходило дальше.
+        const cache = engineName === 'webkit' ? mkdtempSync(join(tmpdir(), 'hero-webkit-')) : null;
+        const browser = await ({ chromium, webkit })[engineName].launch(cache ? { env:{ ...process.env, XDG_CACHE_HOME:cache, WEBKIT_SKIA_ENABLE_CPU_RENDERING:'1' } } : {});
         try { await runCase(browser, engineName, name, options); break; }
         catch (error) {
           const crashed = /crashed|has been closed|Target closed/i.test(error.message);
-          if (engineName !== 'webkit' || !crashed || attempt >= 2) throw error;
+          if (engineName !== 'webkit' || !crashed || attempt >= 3) throw error;
           console.log('HERO_VIDEO_RETRY', engineName, name, error.message.split('\n')[0]);
-        } finally { await browser.close().catch(() => {}); }
+        } finally { await browser.close().catch(() => {}); if (cache) rmSync(cache, { recursive:true, force:true }); }
       }
     }
   }
@@ -52,7 +59,9 @@ async function runCase(browser, engineName, name, options) {
       const context = await browser.newContext(engineName === 'chromium' || !isMobile ? options : rest);
       const page = await context.newPage();
       const errors = []; page.on('pageerror', error => errors.push(error.message));
-      await page.goto(server.url + '/', { waitUntil:'networkidle' });
+      // Кадры начинают грузиться после load (или через 1,5 с) и могут пересечься с networkidle;
+      // для WebKit ждём load, а готовность кадров проверяем ниже по data-loaded.
+      await page.goto(server.url + '/', { waitUntil:engineName === 'webkit' ? 'load' : 'networkidle', timeout:60000 });
       await page.waitForFunction(() => document.querySelector('#hero').dataset.loaded === 'true', null, { timeout:90000 });
       const settle = previous => page.waitForFunction(prev => { const h = document.querySelector('#hero'); return h.dataset.settled === 'true' && h.dataset.frame !== String(prev); }, previous, { timeout:8000 }).catch(() => {});
       const state = () => page.evaluate(() => ({ frame:Number(document.querySelector('#hero').dataset.frame || -1), progress:Number(document.querySelector('#hero').dataset.progress || 0) }));

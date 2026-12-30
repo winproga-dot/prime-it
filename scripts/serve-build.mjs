@@ -40,6 +40,7 @@ export async function startServer(port = 4173) {
       response.writeHead(status,headers);response.end(compression ? gzipSync(data) : data);
     } catch { response.writeHead(500);response.end('Server error'); }
   });
-  await new Promise(resolveReady => server.listen(port,'127.0.0.1',resolveReady));
-  return { url:'http://127.0.0.1:' + port, close:() => new Promise(done=>server.close(done)) };
+  // port 0 — любой свободный порт (повторный запуск не упирается в занятый порт).
+  await new Promise((resolveReady,reject) => { server.once('error',reject); server.listen(port,'127.0.0.1',resolveReady); });
+  return { url:'http://127.0.0.1:' + server.address().port, close:() => new Promise(done=>server.close(done)) };
 }
